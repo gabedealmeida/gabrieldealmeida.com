@@ -56,7 +56,7 @@ test('health: Railway can check the site is up', async () => {
 });
 
 test('security headers are on every kind of response', async () => {
-  for (const route of ['/', '/assets/css/site.css', '/health', '/no-such-page']) {
+  for (const route of ['/', '/assets/css/landing.css', '/health', '/no-such-page']) {
     const res = await fetch(base + route);
     for (const name of Object.keys(SECURITY_HEADERS)) {
       assert.ok(res.headers.get(name), `${name} missing on ${route}`);
@@ -102,9 +102,9 @@ test('only GET and HEAD are allowed on pages', async () => {
 });
 
 test('caching: only the font is cached for long, everything else is re-checked', async () => {
-  const font = await fetch(`${base}/assets/fonts/inter-variable.woff2`);
+  const font = await fetch(`${base}/assets/fonts/Newsreader-latin.woff2`);
   assert.match(font.headers.get('cache-control'), /max-age=31536000, immutable/);
-  for (const route of ['/', '/privacy', '/assets/css/site.css', '/assets/css/automation.css', '/assets/js/home.js', '/assets/img/og-automation.jpg']) {
+  for (const route of ['/', '/privacy', '/assets/css/landing.css', '/assets/img/og.jpg']) {
     const res = await fetch(base + route);
     assert.equal(res.headers.get('cache-control'), 'no-cache', route);
     assert.ok(res.headers.get('etag'), `${route} needs an ETag`);
@@ -112,23 +112,23 @@ test('caching: only the font is cached for long, everything else is re-checked',
 });
 
 test('caching: an unchanged file gets a 304 with no body, a changed one gets the file', async () => {
-  const first = await fetch(`${base}/assets/css/site.css`);
+  const first = await fetch(`${base}/assets/css/landing.css`);
   const tag = first.headers.get('etag');
   assert.ok(tag);
-  const again = await fetch(`${base}/assets/css/site.css`, { headers: { 'if-none-match': tag } });
+  const again = await fetch(`${base}/assets/css/landing.css`, { headers: { 'if-none-match': tag } });
   assert.equal(again.status, 304);
   assert.equal(await again.text(), '');
   assert.equal(again.headers.get('etag'), tag);
   assert.equal(again.headers.get('cache-control'), 'no-cache');
-  const stale = await fetch(`${base}/assets/css/site.css`, { headers: { 'if-none-match': 'W/"old-version"' } });
+  const stale = await fetch(`${base}/assets/css/landing.css`, { headers: { 'if-none-match': 'W/"old-version"' } });
   assert.equal(stale.status, 200);
   assert.ok((await stale.text()).length > 1000);
 });
 
 test('caching: the same ETag works with and without compression', async () => {
-  const plain = await fetch(`${base}/assets/css/site.css`, { headers: { 'accept-encoding': 'identity' } });
+  const plain = await fetch(`${base}/assets/css/landing.css`, { headers: { 'accept-encoding': 'identity' } });
   const tag = plain.headers.get('etag');
-  const zipped = await fetch(`${base}/assets/css/site.css`, { headers: { 'accept-encoding': 'gzip', 'if-none-match': tag } });
+  const zipped = await fetch(`${base}/assets/css/landing.css`, { headers: { 'accept-encoding': 'gzip', 'if-none-match': tag } });
   assert.equal(zipped.status, 304);
 });
 
@@ -148,19 +148,19 @@ test('caching: dev mode keeps everything uncached', async () => {
 });
 
 test('compression: text is gzipped when asked, and decodes to the real file', async () => {
-  const res = await fetch(`${base}/assets/css/site.css`, { headers: { 'accept-encoding': 'gzip' } });
+  const res = await fetch(`${base}/assets/css/landing.css`, { headers: { 'accept-encoding': 'gzip' } });
   assert.equal(res.headers.get('content-encoding'), 'gzip');
   assert.equal(res.headers.get('vary'), 'Accept-Encoding');
-  const expected = fs.readFileSync(path.join(root, 'public/assets/css/site.css'), 'utf8');
+  const expected = fs.readFileSync(path.join(root, 'public/assets/css/landing.css'), 'utf8');
   assert.equal(await res.text(), expected);
 
-  const plain = await fetch(`${base}/assets/css/site.css`, { headers: { 'accept-encoding': 'identity' } });
+  const plain = await fetch(`${base}/assets/css/landing.css`, { headers: { 'accept-encoding': 'identity' } });
   assert.equal(plain.headers.get('content-encoding'), null);
 });
 
 test('images and fonts are served untouched with the right type', async () => {
   for (const [route, type] of [
-    ['/assets/img/og-automation.jpg', 'image/jpeg'],
+    ['/assets/img/og.jpg', 'image/jpeg'],
     ['/assets/img/gabriel-cutout.webp', 'image/webp'],
     ['/assets/fonts/Newsreader-latin.woff2', 'font/woff2'],
   ]) {
@@ -169,7 +169,7 @@ test('images and fonts are served untouched with the right type', async () => {
     assert.equal(res.headers.get('content-type'), type, route);
     assert.equal(res.headers.get('content-encoding'), null, `${route} must not be compressed`);
   }
-  const jpeg = Buffer.from(await (await fetch(`${base}/assets/img/og-automation.jpg`)).arrayBuffer());
+  const jpeg = Buffer.from(await (await fetch(`${base}/assets/img/og.jpg`)).arrayBuffer());
   assert.equal(jpeg.subarray(0, 2).toString('hex'), 'ffd8', 'a real JPEG');
 });
 

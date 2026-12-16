@@ -3,7 +3,7 @@
   "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "Gabriel De Almeida: practical AI automation for businesses. Follow and message on Instagram.",
+  "description": "Gabriel De Almeida: software engineer and builder. A one-page personal site.",
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs --dev",

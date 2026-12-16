@@ -9,7 +9,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
 
 // The share card shown when the link is posted anywhere.
-const share = 'public/assets/img/og-automation.jpg';
+const share = 'public/assets/img/og.jpg';
 if (!fs.existsSync(path.join(root, share))) {
   problems.push(`Missing ${share}. Shared links would show no picture.`);
 }

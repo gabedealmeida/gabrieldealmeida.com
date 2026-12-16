@@ -106,31 +106,29 @@ test('no company, employer, or product names anywhere a visitor can read', () =>
   }
 });
 
-test('every page that shows the footer carries the not-a-promise note', () => {
-  for (const page of ['index.html', 'privacy/index.html']) {
-    const text = read(path.join(root, 'public', page));
-    assert.match(text, /illustrations, not promises of savings, time or income/, `${page} footer disclaimer`);
-    assert.match(text, /person in the loop/, `${page} human-in-the-loop line`);
-  }
-});
-
-test('the home page positions Gabe as an AI automation builder, honestly', () => {
-  assert.match(home, /<h1 id="hero-title">[^<]*Put AI to work/);
+test('the home page is a simple introduction: name, picture, software engineer and builder', () => {
   assert.equal((home.match(/<h1\b/g) || []).length, 1, 'exactly one h1');
-  assert.match(home, /<title>[^<]*AI[^<]*<\/title>/);
-  assert.match(home, /a human checking what matters/i, 'the hero must say a person stays in charge');
-  assert.match(home, /Four rules I won't bend/);
-  assert.match(home, /Sometimes the right answer is/, 'the honest "no" section is part of the authority');
-  assert.match(home, /not promises/i);
+  assert.match(home, /<h1 class="name">Gabriel De Almeida/);
+  assert.match(home, /software engineer and <em>builder\.<\/em>/i, 'the bio says software engineer and builder');
+  assert.match(home, /<title>Gabriel De Almeida \| Software engineer and builder<\/title>/);
+  assert.equal((home.match(/<img\b/g) || []).length, 1, 'one picture: Gabriel');
 });
 
-test('the home page sends people somewhere real: every in-page link has a target', () => {
-  const ids = new Set([...home.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
-  for (const [, target] of home.matchAll(/href="#([^"]+)"/g)) {
-    assert.ok(ids.has(target), `href="#${target}" has no matching id`);
+test('no side hustle or consulting work anywhere a visitor can read', () => {
+  // Gabe's call (December 2026): the site introduces him as a software engineer and builder,
+  // and says nothing about side hustles or consulting. Both old sites live in archive/.
+  const off = [
+    /side[- ]?hustle/i, /consult/i, /automat/i, /\bAI\b/, /\bclients?\b/i, /for (your )?business/i,
+    /hire me/i, /work with me/i, /services?\b/i, /scorecard/i, /community/i, /skool/i, /\bdads?\b/i,
+    /instagram/i, /tiktok/i, /youtube/i,
+  ];
+  for (const file of files) {
+    if (file.endsWith('README.md')) continue; // the README explains where the old sites went
+    const text = read(file);
+    for (const re of off) {
+      assert.ok(!re.test(text), `${re} found in ${rel(file)}`);
+    }
   }
-  const dupes = [...ids].filter((id) => (home.match(new RegExp(`\\sid="${id}"`, 'g')) || []).length > 1);
-  assert.deepEqual(dupes, [], 'duplicate ids on the home page');
 });
 
 test('every picture on the home page exists and has alt text', () => {
@@ -138,15 +136,27 @@ test('every picture on the home page exists and has alt text', () => {
     const src = tag.match(/src="([^"]+)"/)?.[1];
     assert.ok(src, `img without src: ${tag}`);
     assert.ok(fs.existsSync(path.join(root, 'public', src)), `missing picture ${src}`);
-    assert.ok(/\salt="/.test(tag), `img without alt attribute: ${src}`);
+    assert.ok(/\salt="[^"]+"/.test(tag), `img without alt text: ${src}`);
   }
   const og = home.match(/og:image" content="https:\/\/gabrieldealmeida\.com([^"]+)"/)?.[1];
   assert.ok(og && fs.existsSync(path.join(root, 'public', og)), 'share image must exist');
 });
 
+test('every link on every page goes somewhere that exists', () => {
+  for (const page of ['index.html', 'privacy/index.html', '404.html']) {
+    const html = read(path.join(root, 'public', page));
+    for (const [, href] of html.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
+      if (href.startsWith('#')) {
+        assert.ok(new RegExp(`\\sid="${href.slice(1)}"`).test(html), `${page}: ${href} has no target`);
+        continue;
+      }
+      assert.ok(['/', '/privacy'].includes(href), `${page}: unexpected link ${href}`);
+    }
+  }
+});
+
 test('the site collects no email addresses, anywhere', () => {
-  const forbidden = [/<form\b/i, /<input\b/i, /type="email"/i, /mailto:/i, /api\/subscribe/i, /flodesk/i, /newsletter/i, /unsubscribe/i, /weekly brief/i, /hello@/i];
-  // Pages and scripts. (The stylesheets keep old form components that nothing uses.)
+  const forbidden = [/<form\b/i, /<input\b/i, /type="email"/i, /mailto:/i, /api\/subscribe/i, /flodesk/i, /newsletter/i, /unsubscribe/i, /hello@/i];
   for (const file of files.filter((f) => /\.(html|js)$/.test(f))) {
     const text = read(file);
     for (const re of forbidden) {
@@ -155,28 +165,13 @@ test('the site collects no email addresses, anywhere', () => {
   }
 });
 
-test('Instagram is the one way in: follow, and message', () => {
-  const dm = 'https://ig.me/m/itsgabrieldealmeida';
-  const profile = 'https://www.instagram.com/itsgabrieldealmeida/';
-  assert.match(home, /<a class="bar-cta" href="https:\/\/ig\.me\/m\/itsgabrieldealmeida"/, 'the header button messages you');
-  assert.ok(home.split(dm).length > 4, 'message links appear through the page');
-  assert.ok(home.split(`href="${profile}"`).length > 4, 'follow links appear through the page');
-  assert.match(home, /<div class="sticky-cta" id="sticky-cta" hidden><a class="btn" href="https:\/\/ig\.me/, 'the phone button messages you');
-  for (const [tag] of home.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)) {
-    assert.ok(/rel="noopener"/.test(tag), `external link without noopener: ${tag}`);
+test('the site is in the palette: colours are defined once, in :root', () => {
+  const css = read(path.join(root, 'public', 'assets', 'css', 'landing.css'));
+  const outsideRoot = css.replace(/:root\s*\{[^}]*\}/, '');
+  for (const [hex] of outsideRoot.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+    assert.fail(`${hex} in landing.css is outside the :root palette`);
   }
-});
-
-test('the home page speaks to businesses bringing AI into their own operations', () => {
-  assert.match(home, /I help businesses bring AI into how they work/);
-  assert.match(home, /Want AI working inside your business\?/);
-  assert.ok(!/Businesses I run myself/i.test(home), 'the photo section was removed on purpose');
-});
-
-test('the site is in the palette: no stray hex colours in the new stylesheet', () => {
-  const css = read(path.join(root, 'public', 'assets', 'css', 'automation.css'));
-  const allowed = new Set(); // every colour comes from the palette variables, so no hex literal belongs in this file
-  for (const [hex] of css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
-    assert.ok(allowed.has(hex.toLowerCase()), `${hex} in automation.css is not part of the palette`);
+  for (const color of ['#203B92', '#FFF5E6', '#FF9A57']) {
+    assert.ok(css.includes(color), `palette colour ${color} missing`);
   }
 });
